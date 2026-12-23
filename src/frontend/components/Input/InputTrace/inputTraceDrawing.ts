@@ -7,7 +7,7 @@ export interface InputTraceInput {
   brakeAbsActive?: boolean;
   throttle?: number;
   steer?: number;
-  yawRate?: number;
+  ratio?: number;
 }
 
 export interface InputTraceSettings {
@@ -17,7 +17,8 @@ export interface InputTraceSettings {
   includeAbs: boolean;
   absStyle: 'overlay' | 'bar';
   includeSteer: boolean;
-  includeYawRate: boolean;
+  includeRatio: boolean;
+  ratioRange: number;
   strokeWidth: number;
   maxSamples: number;
 }
@@ -35,9 +36,8 @@ const ABS_COLOR = getColor('yellow', 500);
 const THROTTLE_COLOR = getColor('green');
 const CLUTCH_COLOR = getColor('blue');
 const STEER_COLOR = getColor('slate', 300);
-const YAW_RATE_COLOR = getColor('purple', 400);
-const YAW_RATE_MIN = -1;
-const YAW_RATE_MAX = 1;
+const RATIO_COLOR = getColor('blue', 400);
+const DEFAULT_RATIO_RANGE = 0.5;
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
 /** Owns a bounded sample ring and persistent D3 generators with a Canvas sink. */
@@ -49,7 +49,8 @@ export class InputTraceDrawing {
     includeAbs: true,
     absStyle: 'overlay',
     includeSteer: true,
-    includeYawRate: false,
+    includeRatio: false,
+    ratioRange: DEFAULT_RATIO_RANGE,
     strokeWidth: 3,
     maxSamples: 400,
   };
@@ -58,7 +59,7 @@ export class InputTraceDrawing {
   private throttle: number[] = [];
   private clutch: number[] = [];
   private steer: number[] = [];
-  private yawRate: number[] = [];
+  private ratio: number[] = [];
   private indices: number[] = [];
   private writeIndex = 0;
   private values: number[] = [];
@@ -118,7 +119,12 @@ export class InputTraceDrawing {
     current.includeBrake = settings.includeBrake ?? true;
     current.includeAbs = settings.includeAbs ?? true;
     current.includeSteer = settings.includeSteer ?? true;
-    current.includeYawRate = settings.includeYawRate ?? false;
+    current.includeRatio = settings.includeRatio ?? false;
+    const ratioRange = settings.ratioRange;
+    current.ratioRange =
+      ratioRange !== undefined && Number.isFinite(ratioRange) && ratioRange > 0
+        ? ratioRange
+        : DEFAULT_RATIO_RANGE;
     current.absStyle = settings.absStyle ?? 'overlay';
     current.strokeWidth = settings.strokeWidth ?? 3;
     const requested = settings.maxSamples ?? 400;
@@ -137,7 +143,7 @@ export class InputTraceDrawing {
     this.throttle = Array<number>(count).fill(0);
     this.clutch = Array<number>(count).fill(0);
     this.steer = Array<number>(count).fill(0.5);
-    this.yawRate = Array<number>(count).fill(0.5);
+    this.ratio = Array<number>(count).fill(0);
     this.indices = Array.from({ length: count }, (_, index) => index);
     this.writeIndex = 0;
     this.values = this.brake;
@@ -155,13 +161,8 @@ export class InputTraceDrawing {
     if (settings.includeSteer) {
       this.steer[index] = clamp((input.steer ?? 0) / (2 * Math.PI) + 0.5);
     }
-    if (settings.includeYawRate) {
-      const yaw = Math.max(
-        YAW_RATE_MIN,
-        Math.min(YAW_RATE_MAX, input.yawRate ?? 0)
-      );
-      this.yawRate[index] =
-        (yaw - YAW_RATE_MIN) / (YAW_RATE_MAX - YAW_RATE_MIN);
+    if (settings.includeRatio) {
+      this.ratio[index] = clamp((input.ratio ?? 0) / settings.ratioRange);
     }
     this.writeIndex = (index + 1) % this.indices.length;
   }
@@ -211,8 +212,7 @@ export class InputTraceDrawing {
     this.drawGrid();
 
     if (settings.includeSteer) this.stroke(this.steer, STEER_COLOR, true);
-    if (settings.includeYawRate)
-      this.stroke(this.yawRate, YAW_RATE_COLOR, true);
+    if (settings.includeRatio) this.stroke(this.ratio, RATIO_COLOR);
     const visibleStroke = settings.strokeWidth > 0;
     if (visibleStroke) ctx.lineWidth = settings.strokeWidth;
     if (visibleStroke && settings.includeClutch)

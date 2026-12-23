@@ -377,7 +377,7 @@ export interface DriverControlsSnapshot {
   displayUnits?: number;
   steeringWheelAngle?: number;
   brakeAbsActive?: boolean;
-  yawRate?: number;
+  steeringRatio?: number;
   rpm?: number;
   shiftGrindRpm?: number;
   oilTemp?: number;

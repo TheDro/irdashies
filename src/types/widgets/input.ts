@@ -21,7 +21,8 @@ export default defineWidgetManifest({
       includeBrake: true,
       includeAbs: true,
       includeSteer: true,
-      includeYawRate: false,
+      includeRatio: false,
+      ratioRange: 100,
       includeClutch: false,
       strokeWidth: 3,
       maxSamples: 400,
@@ -94,11 +95,20 @@ export default defineWidgetManifest({
     'trace.includeBrake': { type: 'boolean', label: 'Show Brake Trace' },
     'trace.includeAbs': { type: 'boolean', label: 'Show ABS' },
     'trace.includeSteer': { type: 'boolean', label: 'Show Steering Trace' },
-    'trace.includeYawRate': {
+    'trace.includeRatio': {
       type: 'boolean',
-      label: 'Show Yaw Rate Trace',
+      label: 'Show Steering Ratio Trace',
       description:
-        'Rotation rate around the vertical axis, clamped to +/-1.0 rad/s',
+        'Steering-to-curvature ratio. Higher values indicate more steering input relative to the turn. Centred on the trace; available above speed.',
+    },
+    'trace.ratioRange': {
+      type: 'number',
+      label: 'Ratio Range',
+      description:
+        'Steering-to-curvature ratio that reaches the top of the trace. Typical values are 40–60 for most cars.',
+      min: 50,
+      max: 200,
+      step: 1,
     },
     'trace.strokeWidth': {
       type: 'number',

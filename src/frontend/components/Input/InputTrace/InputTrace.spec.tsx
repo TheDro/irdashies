@@ -262,6 +262,56 @@ describe('InputTrace Canvas', () => {
     );
   });
 
+  it('draws the ratio in blue on a centred, clamped scale', () => {
+    const ratioSettings = {
+      includeBrake: false,
+      includeThrottle: false,
+      includeClutch: false,
+      includeSteer: false,
+      includeAbs: false,
+      includeRatio: true,
+      ratioRange: 0.5,
+      maxSamples: 2,
+    };
+    const view = render(
+      <InputTrace input={{ ratio: 0 }} settings={ratioSettings} />
+    );
+    drawFrame();
+    view.rerender(
+      <InputTrace input={{ ratio: 0.25 }} settings={ratioSettings} />
+    );
+    drawFrame();
+    let drawn = paths(view.container);
+    expect(drawn.map(({ color }) => color)).toEqual(['#666', 'blue']);
+    expect(drawn[1].path).toBe('M0,50L400,25');
+
+    view.rerender(
+      <InputTrace input={{ ratio: -5 }} settings={ratioSettings} />
+    );
+    drawFrame();
+    drawn = paths(view.container);
+    expect(drawn[1].path).toBe('M0,25L400,100');
+  });
+
+  it('draws a missing ratio reading on the centre line', () => {
+    const view = render(
+      <InputTrace
+        input={{}}
+        settings={{
+          includeBrake: false,
+          includeThrottle: false,
+          includeClutch: false,
+          includeSteer: false,
+          includeAbs: false,
+          includeRatio: true,
+          maxSamples: 2,
+        }}
+      />
+    );
+    drawFrame();
+    expect(paths(view.container)[1].path).toBe('M0,50L400,50');
+  });
+
   it.each(['bar', 'overlay'] as const)(
     'hides zero-width pedal strokes in ABS %s mode',
     (absStyle) => {

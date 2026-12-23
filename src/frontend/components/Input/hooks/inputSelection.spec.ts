@@ -105,6 +105,19 @@ describe('Input selection', () => {
     ).toMatchObject({ brake: 0.123456, throttle: 0.234567, clutch: 0.7 });
   });
 
+  it('selects the steering ratio only when its trace is enabled', () => {
+    const settings = config();
+    expect(
+      createInputSelector(settings)(frame({ steeringRatio: 0.2 })).ratio
+    ).toBeUndefined();
+
+    settings.trace.includeRatio = true;
+    const select = createInputSelector(settings);
+    const first = select(frame({ steeringRatio: 0.2 }));
+    expect(first.ratio).toBe(0.2);
+    expect(select(frame({ steeringRatio: 0.21 }))).not.toBe(first);
+  });
+
   it('advances visible trace samples even when controls are held constant', () => {
     const select = createInputSelector(config());
     const first = select(frame());
