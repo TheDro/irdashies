@@ -31,6 +31,7 @@ export type NameFormat =
   | 'name-middlename-surname'
   | 'name-m.-surname'
   | 'name-surname'
+  | 'name-s.'
   | 'n.-surname'
   | 'surname-n.'
   | 'surname';
@@ -382,6 +383,8 @@ export interface InputConfig {
     /** 'overlay' draws a wider stroke on top of the brake curve; 'bar' fills the area under the curve to y=0 */
     absStyle?: 'overlay' | 'bar';
     includeSteer?: boolean;
+    includeRatio?: boolean;
+    ratioRange?: number;
     strokeWidth?: number;
     maxSamples?: number;
   };
@@ -1053,6 +1056,37 @@ export interface CarSystemsConfig {
   showOnlyWhenOnTrack: boolean;
 }
 
+/**
+ * Friction-circle / G-G diagram: lateral (LatAccel) against longitudinal
+ * (LongAccel) acceleration, plotted live, with a fading trail of recent
+ * samples and the accumulated outer envelope of the biggest g recorded in
+ * each direction this session — the car's apparent grip limit.
+ */
+export interface GripConfig {
+  background: { opacity: number };
+  /**
+   * Acceleration, in g, that reaches the outer edge of the plot. Lower values
+   * make everyday driving use more of the circle; higher values avoid
+   * clipping for cars/tracks with more grip than the default expects.
+   */
+  maxG: number;
+  /**
+   * Time constant, in ms, of the moving average applied to each acceleration
+   * sample before it feeds the trail and the envelope. 0 disables smoothing.
+   */
+  smoothing: number;
+  /** Number of recent samples drawn as the trajectory trail. */
+  trailSamples: number;
+  /** Draw the outer line of the biggest acceleration recorded per direction. */
+  showEnvelope: boolean;
+  /** Draw the fading trail of recent acceleration. */
+  showTrail: boolean;
+  /** Draw a dot at the current, live acceleration. */
+  showCurrent: boolean;
+  showOnlyWhenOnTrack: boolean;
+  sessionVisibility: SessionVisibilitySettings;
+}
+
 export interface DeltaSpeedConfig {
   background: { opacity: number };
   /**
@@ -1632,6 +1666,7 @@ export interface WidgetConfigMap {
   slowcarahead: SlowCarAheadConfig;
   sectordelta: SectorDeltaConfig;
   deltaspeed: DeltaSpeedConfig;
+  grip: GripConfig;
   carsystems: CarSystemsConfig;
   heartrate: HeartRateConfig;
   cornername: CornerNameOverlayConfig;
@@ -1765,6 +1800,7 @@ export type InformationBarWidgetSettings =
 export type SlowCarAheadWidgetSettings = BaseWidgetSettings<SlowCarAheadConfig>;
 export type SectorDeltaWidgetSettings = BaseWidgetSettings<SectorDeltaConfig>;
 export type DeltaSpeedWidgetSettings = BaseWidgetSettings<DeltaSpeedConfig>;
+export type GripWidgetSettings = BaseWidgetSettings<GripConfig>;
 export type CarSystemsWidgetSettings = BaseWidgetSettings<CarSystemsConfig>;
 export type HeartRateWidgetSettings = BaseWidgetSettings<HeartRateConfig>;
 export type CornerNameWidgetSettings =

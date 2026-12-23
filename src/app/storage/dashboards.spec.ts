@@ -1040,6 +1040,55 @@ describe('dashboards', () => {
     });
   });
 
+  describe('Input yaw rate trace migration', () => {
+    it('drops the removed yaw rate setting and fills in the ratio defaults', () => {
+      const inputDefaults = defaultDashboard.widgets.find(
+        (w) => w.id === 'input'
+      )?.config as { trace: Record<string, unknown> };
+      const oldTrace = { ...inputDefaults.trace };
+      delete oldTrace.includeRatio;
+      delete oldTrace.ratioRange;
+      mockReadData.mockImplementation((key: string) => {
+        if (key === 'currentProfile') return 'default';
+        if (key === 'profiles')
+          return { default: { id: 'default', name: 'Default' } };
+        if (key === 'dashboards')
+          return {
+            default: {
+              ...defaultDashboard,
+              widgets: defaultDashboard.widgets.map((w) =>
+                w.id === 'input'
+                  ? {
+                      ...w,
+                      config: {
+                        ...inputDefaults,
+                        trace: {
+                          ...oldTrace,
+                          includeYawRate: true,
+                          strokeWidth: 5,
+                        },
+                      },
+                    }
+                  : w
+              ),
+            },
+          };
+        return null;
+      });
+
+      const trace = getOrCreateDefaultDashboard().widgets.find(
+        (w) => w.id === 'input'
+      )?.config?.trace as Record<string, unknown>;
+
+      expect(trace).not.toHaveProperty('includeYawRate');
+      expect(trace.strokeWidth).toBe(5);
+      expect(trace).not.toHaveProperty('includeBalance');
+      expect(trace).not.toHaveProperty('balanceRange');
+      expect(trace.includeRatio).toBe(false);
+      expect(trace.ratioRange).toBe(100);
+    });
+  });
+
   describe('Gantry threshold migration', () => {
     const gantryDefaults = defaultDashboard.widgets.find(
       (w) => w.id === 'gantry'

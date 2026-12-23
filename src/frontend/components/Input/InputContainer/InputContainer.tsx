@@ -16,6 +16,7 @@ export interface InputProps {
   unit?: number;
   steer?: number;
   brakeAbsActive?: boolean;
+  ratio?: number;
   traceTick?: number;
   settings: InputWidgetSettings['config'];
   /** Background colour while the shift flash is on. */
@@ -71,6 +72,7 @@ export const InputContainer = memo(
     steer,
     unit,
     brakeAbsActive,
+    ratio,
     traceTick,
     settings,
     flashColor,
@@ -79,14 +81,27 @@ export const InputContainer = memo(
     const tree = useMemo(() => getInputLayoutTree(settings), [settings]);
 
     const traceInput = useMemo(
-      () => ({ brake, throttle, clutch, brakeAbsActive, steer, traceTick }),
-      [brake, throttle, clutch, brakeAbsActive, steer, traceTick]
+      () => ({
+        brake,
+        throttle,
+        clutch,
+        brakeAbsActive,
+        steer,
+        ratio,
+        traceTick,
+      }),
+      [brake, throttle, clutch, brakeAbsActive, steer, ratio, traceTick]
     );
     const renderElement = useCallback(
       (id: string) => {
         switch (id) {
           case 'trace':
-            return <InputTrace input={traceInput} settings={settings.trace} />;
+            return (
+              <div className="relative flex flex-1 min-w-0 min-h-0">
+                <InputTrace input={traceInput} settings={settings.trace} />
+
+              </div>
+            );
           case 'bar':
             return (
               <InputBar

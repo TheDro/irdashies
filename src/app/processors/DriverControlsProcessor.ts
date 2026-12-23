@@ -5,6 +5,7 @@ import type {
   Telemetry,
 } from '@irdashies/types';
 import type { TelemetryProcessor } from './TelemetryProcessor';
+import { SteeringBalanceEstimator } from './steeringBalance';
 
 const rawValue = (frame: Telemetry, key: string): unknown =>
   (frame as unknown as Record<string, { value?: unknown[] } | undefined>)[key]
@@ -25,6 +26,7 @@ export class DriverControlsProcessor implements TelemetryProcessor<DriverControl
   readonly tickRateHz = 60;
 
   private readonly latest: DriverControlsSnapshot = { version: 0 };
+  private readonly balance = new SteeringBalanceEstimator();
 
   init(session: Session): void {
     const shiftRpm = session.DriverInfo?.DriverCarSLShiftRPM;
@@ -55,6 +57,12 @@ export class DriverControlsProcessor implements TelemetryProcessor<DriverControl
     changed =
       this.set('brakeAbsActive', booleanValue(frame, 'BrakeABSactive')) ||
       changed;
+    this.balance.update({
+      steer: this.latest.steeringWheelAngle ?? Number.NaN,
+      yawRate: numberValue(frame, 'YawRate') ?? Number.NaN,
+      speed: this.latest.speed ?? Number.NaN,
+    });
+    changed = this.set('steeringRatio', this.balance.ratio) || changed;
     changed = this.set('rpm', numberValue(frame, 'RPM')) || changed;
     changed =
       this.set('shiftGrindRpm', numberValue(frame, 'ShiftGrindRPM')) || changed;
@@ -63,6 +71,8 @@ export class DriverControlsProcessor implements TelemetryProcessor<DriverControl
     changed =
       this.set('engineWarnings', numberValue(frame, 'EngineWarnings')) ||
       changed;
+    changed = this.set('latAccel', numberValue(frame, 'LatAccel')) || changed;
+    changed = this.set('longAccel', numberValue(frame, 'LongAccel')) || changed;
     if (changed) this.latest.version += 1;
   }
 
@@ -79,6 +89,8 @@ export class DriverControlsProcessor implements TelemetryProcessor<DriverControl
     this.latest.displayUnits = undefined;
     this.latest.steeringWheelAngle = undefined;
     this.latest.brakeAbsActive = undefined;
+    this.latest.steeringRatio = undefined;
+    this.balance.reset();
     this.latest.rpm = undefined;
     this.latest.shiftGrindRpm = undefined;
     this.latest.oilTemp = undefined;
@@ -86,6 +98,8 @@ export class DriverControlsProcessor implements TelemetryProcessor<DriverControl
     this.latest.engineWarnings = undefined;
     this.latest.shiftRpm = undefined;
     this.latest.blinkRpm = undefined;
+    this.latest.latAccel = undefined;
+    this.latest.longAccel = undefined;
     this.latest.version += 1;
   }
 

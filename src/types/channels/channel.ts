@@ -377,6 +377,7 @@ export interface DriverControlsSnapshot {
   displayUnits?: number;
   steeringWheelAngle?: number;
   brakeAbsActive?: boolean;
+  steeringRatio?: number;
   rpm?: number;
   shiftGrindRpm?: number;
   oilTemp?: number;
@@ -384,6 +385,8 @@ export interface DriverControlsSnapshot {
   engineWarnings?: number;
   shiftRpm?: number;
   blinkRpm?: number;
+  latAccel?: number;
+  longAccel?: number;
   version: number;
 }
 
